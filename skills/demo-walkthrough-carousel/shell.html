@@ -82,6 +82,24 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
 .wk-thumb .wk-tt{font-size:13px;font-weight:600}
 .wk-thumb[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 @media (prefers-reduced-motion: no-preference){.wk-slide:not([hidden]) .wk-fit{animation:in .25s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+/* one straight flow per use case: links that leave the use case are inactive, the next click is highlighted */
+.wk-screen [data-go].wk-off{cursor:default!important}
+body.hot .wk-screen [data-go].wk-off{outline:none}
+body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-offset:3px;border-radius:6px;cursor:pointer}
+@media (prefers-reduced-motion: no-preference){body.guide .wk-screen [data-go].wk-next{animation:wkpulse 1.6s ease-in-out infinite}@keyframes wkpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,124,31,.55)}50%{box-shadow:0 0 0 9px rgba(245,124,31,0)}}}
+.wk-cap .wk-hint.wk-nexthint{font-size:13px;font-weight:600;color:var(--hot)}
+/* the whole script as text, assembled from the step cards only */
+.wk-script{position:fixed;inset:16px;z-index:80;display:flex;flex-direction:column;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden;font-family:var(--display)}
+.wk-script header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.wk-script header h2{margin:0 auto 0 0;font-size:16px}
+.wk-script header span{font-size:13px;color:var(--muted)}
+.wk-sbody{flex:1;overflow-y:auto;padding:16px 24px 32px;max-width:110ch;width:100%;box-sizing:border-box;margin:0 auto;line-height:1.55;font-size:15px}
+.wk-sbody h3{margin:22px 0 6px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.wk-sbody h4{margin:14px 0 4px;font-size:15px}
+.wk-sbody p{margin:2px 0;white-space:pre-line}
+.wk-sbody .wk-sw{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.wk-sbody .wk-sa{color:#B45309}.wk-sbody .wk-si{color:#B42318}
+@media print{body.wk-printing .wk-wrap>*:not(#script){display:none!important}body.wk-printing .wk-script{position:static;box-shadow:none;border:0}body.wk-printing .wk-script header button{display:none}}
 </style>
 <style>
 /*SCREENCSS*/
@@ -90,12 +108,14 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
   <div class="wk-top">
     <div class="wk-brand"><span>{{BRAND_LINE}}</span><b>{{HEADLINE}}</b></div>
     <div class="wk-ctrls">
+      <label class="wk-toggle" for="t-guide"><input type="checkbox" id="t-guide" checked> Next click</label>
       <label class="wk-toggle" for="t-hot"><input type="checkbox" id="t-hot"> Show clickable</label>
       <label class="wk-toggle" for="t-tags"><input type="checkbox" id="t-tags"> Build labels</label>
       <label class="wk-toggle" for="t-notes"><input type="checkbox" id="t-notes" checked> Presenter notes</label>
       <label class="wk-toggle" for="t-q"><input type="checkbox" id="t-q" checked> Open questions</label>
       <button type="button" class="wk-qbtn" id="qbtn" hidden></button>
       <button type="button" class="wk-qbtn wk-gbtn" id="t-gap" hidden></button>
+      <button type="button" class="wk-btn" id="t-script">Full script</button>
       <button type="button" class="wk-btn" id="t-edit" aria-pressed="false" hidden>Edit step text</button>
       <button type="button" class="wk-btn" id="prev" aria-label="Previous screen">← Prev</button>
       <span class="wk-count" id="count">1 / {{COUNT}}</span>
@@ -104,7 +124,7 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
   </div>
   <nav class="wk-ucnav" id="ucnav" aria-label="Use cases" hidden><!--UCNAV--></nav>
   <div class="wk-pend" id="pend" hidden role="status"><span id="pend-t"></span><button type="button" class="wk-ebtn wk-pri" id="pend-save">Retry saving</button><button type="button" class="wk-ebtn" id="pend-disc">Discard</button></div>
-  <div class="wk-cap"><span class="wk-uc" id="cap-uc">Start</span><h1 id="cap-title"></h1><span class="wk-hint">Click the outlined elements inside the screen, or use ← →</span><p id="cap-desc"></p></div>
+  <div class="wk-cap"><span class="wk-uc" id="cap-uc">Start</span><h1 id="cap-title"></h1><span class="wk-hint" id="cap-hint">Click the outlined elements inside the screen, or use ← →</span><p id="cap-desc"></p></div>
   <div class="wk-notes" id="notes">
     <section class="wk-note wk-n wk-steps" id="n-steps" hidden><h2>Steps</h2><ol id="n-steps-list"></ol></section>
     <section class="wk-note wk-edit" id="editor" hidden aria-label="Edit step text"></section>
@@ -116,6 +136,13 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
 <!--SLIDES-->
   </div>
   <div class="wk-navbar" id="navbar"></div>
+  <section class="wk-script" id="script" hidden role="dialog" aria-labelledby="script-h">
+    <header><h2 id="script-h">Full script</h2><span id="script-n"></span>
+      <button type="button" class="wk-btn" id="script-copy">Copy text</button>
+      <button type="button" class="wk-btn" id="script-print">Print</button>
+      <button type="button" class="wk-btn wk-primary" id="script-x">Close</button></header>
+    <div class="wk-sbody" id="script-body"></div>
+  </section>
   <nav class="wk-thumbs" aria-label="All screens">
 <!--THUMBS-->
   </nav>
@@ -194,10 +221,30 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
     ucbtns.forEach(function(b){b.setAttribute('aria-current',b.dataset.uc===s.dataset.uc?'true':'false')});
     var th=thumbs[cur], strip=th&&th.parentNode; if(th&&strip){strip.scrollLeft=th.offsetLeft-strip.offsetLeft-(strip.clientWidth-th.offsetWidth)/2}
     if(!noHash){try{history.replaceState(null,'','#'+s.dataset.id)}catch(e){}}
-    fit();
+    markLinks(); fit();
+  }
+  // One straight flow per use case. Inside a screen only links to screens of the same use case work (the first screen,
+  // the story overview, may open any use case, and every screen may go back to it); the link to the next screen of the flow is highlighted and named above.
+  function linkText(a){var t=(a.textContent||'').replace(/\s+/g,' ').trim();if(!t)t=a.getAttribute('aria-label')||a.getAttribute('title')||'';return t.length>48?t.slice(0,46)+'…':t}
+  function markLinks(){
+    var s=slides[cur], uc=s.dataset.uc, hub=cur===0, nx=slides[cur+1], nextId=nx&&nx.dataset.uc===uc?ids[cur+1]:null, nexts=[];
+    [].forEach.call(s.querySelectorAll('.wk-screen [data-go]'),function(a){
+      var j=ids.indexOf(a.dataset.go), off=j<0||(!hub&&j!==0&&slides[j].dataset.uc!==uc);
+      a.classList.toggle('wk-off',off); a.classList.toggle('wk-next',!off&&a.dataset.go===nextId);
+      if(off){a.setAttribute('aria-disabled','true');a.title='Outside this use case: use the use-case buttons or Next'}else{a.removeAttribute('aria-disabled');if(a.title==='Outside this use case: use the use-case buttons or Next')a.removeAttribute('title')}
+      if(!off&&a.dataset.go===nextId)nexts.push(a);
+    });
+    var h=document.getElementById('cap-hint'), t;
+    if(hub)t='Pick a use case on the screen or above';
+    else if(nexts.length)t='Next click: "'+(linkText(nexts[0])||'the highlighted element')+'"';
+    else if(nextId)t='Next: Next → ('+nx.dataset.title+')';
+    else if(nx)t='End of '+uc+'. Next → starts '+nx.dataset.uc;
+    else t='End of the demo';
+    h.textContent=t; h.classList.toggle('wk-nexthint',!hub);
   }
   document.addEventListener('click',function(e){
     var a=e.target.closest('[data-go]'); if(!a)return;
+    if(a.classList.contains('wk-off')){e.preventDefault();return}
     var j=ids.indexOf(a.dataset.go); if(j<0)return;
     e.preventDefault(); show(j);
   });
@@ -207,13 +254,53 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
     if(e.target.closest&&e.target.closest('input,textarea'))return;
     if(e.key==='ArrowRight'){show(cur+1)} else if(e.key==='ArrowLeft'){show(cur-1)}
   });
-  var hot=document.getElementById('t-hot'), tags=document.getElementById('t-tags'), tn=document.getElementById('t-notes'), tq=document.getElementById('t-q');
-  function flags(){document.body.classList.toggle('hot',hot.checked);document.body.classList.toggle('hidetags',!tags.checked);document.body.classList.toggle('nonotes',!tn.checked);document.body.classList.toggle('noq',!tq.checked);fit()}
-  hot.onchange=flags; tags.onchange=flags; tn.onchange=flags; tq.onchange=flags;
+  var hot=document.getElementById('t-hot'), tags=document.getElementById('t-tags'), tn=document.getElementById('t-notes'), tq=document.getElementById('t-q'), tgd=document.getElementById('t-guide');
+  function flags(){document.body.classList.toggle('hot',hot.checked);document.body.classList.toggle('guide',tgd.checked);document.body.classList.toggle('hidetags',!tags.checked);document.body.classList.toggle('nonotes',!tn.checked);document.body.classList.toggle('noq',!tq.checked);fit()}
+  hot.onchange=flags; tags.onchange=flags; tn.onchange=flags; tq.onchange=flags; tgd.onchange=flags;
+
+  // Full script: the whole flow as text, assembled ONLY from what the step cards say (and the screen captions),
+  // in demo order, grouped by use case. Reads the live cards, so edits made on the page are included.
+  var LBL={who:'Who',do:'Do',happens:'What happens',say:'Say',attention:'Attention',issue:'Issue'};
+  function ucLabel(uc){var b=document.querySelector('.wk-ucbtn[data-uc="'+(window.CSS&&CSS.escape?CSS.escape(uc):uc)+'"]');return b?b.textContent:uc}
+  function buildScript(){
+    var box=document.getElementById('script-body'), out=[], lastUc=null, nStep=0, nScr=0;
+    box.textContent='';
+    var head=document.querySelector('.wk-brand b'); if(head&&head.textContent){box.appendChild(el('h4',null,head.textContent));out.push(head.textContent,'')}
+    slides.forEach(function(s){
+      var id=s.dataset.id, n=NOTES[id]||{}, st=(n.steps&&n.steps.length)?n.steps:null, cl=st?[]:(n.click||[]), say=st?'':(n.say||'');
+      if(!st&&!cl.length&&!say)return;
+      if(s.dataset.uc!==lastUc){lastUc=s.dataset.uc;var u=ucLabel(lastUc);box.appendChild(el('h3',null,u));out.push('','== '+u+' ==')}
+      nScr++; var cap=s.dataset.title||id; box.appendChild(el('h4',null,cap)); out.push('',cap);
+      (st||[]).forEach(function(c,i){
+        nStep++; var pre=(st.length>1?(i+1)+'. ':'');
+        if(BLOCKS.indexOf('who')>=0&&c.who){box.appendChild(el('p','wk-sw',pre+c.who));out.push(pre+c.who.toUpperCase());pre=''}
+        ['do','happens','say','attention','issue'].forEach(function(k){
+          if(BLOCKS.indexOf(k)<0||!c[k])return; var line=(k==='do'&&pre?pre:'')+LBL[k]+': '+c[k];
+          box.appendChild(el('p',k==='attention'?'wk-sa':k==='issue'?'wk-si':null,line)); out.push(line);
+        });
+      });
+      cl.forEach(function(t,i){var line=(cl.length>1?(i+1)+'. ':'')+'Click: '+t;box.appendChild(el('p',null,line));out.push(line);nStep++});
+      if(say){box.appendChild(el('p',null,'Say: '+say));out.push('Say: '+say)}
+    });
+    if(!nScr)box.appendChild(el('p',null,'No step cards yet.'));
+    document.getElementById('script-n').textContent=nScr+' screens · '+nStep+' steps';
+    return out.join('\n').replace(/^\n+/,'');
+  }
+  var scriptText='';
+  document.getElementById('t-script').onclick=function(){scriptText=buildScript();document.getElementById('script').hidden=false;document.getElementById('script-x').focus()};
+  document.getElementById('script-x').onclick=function(){document.getElementById('script').hidden=true;document.getElementById('t-script').focus()};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!document.getElementById('script').hidden)document.getElementById('script-x').click()});
+  document.getElementById('script-copy').onclick=function(){
+    var b=this, done=function(ok){b.textContent=ok?'Copied':'Select and copy';setTimeout(function(){b.textContent='Copy text'},1800)};
+    var fallback=function(){try{var r=document.createRange();r.selectNodeContents(document.getElementById('script-body'));var sel=getSelection();sel.removeAllRanges();sel.addRange(r);done(document.execCommand('copy'))}catch(e){done(false)}};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(scriptText).then(function(){done(true)},fallback);else fallback();
+  };
+  document.getElementById('script-print').onclick=function(){document.body.classList.add('wk-printing');window.print();setTimeout(function(){document.body.classList.remove('wk-printing')},500)};
   window.addEventListener('resize',fit);
   if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fit)}
   if(CFG.layout==='bottom-nav'){var nb=document.getElementById('navbar');['prev','count','next'].forEach(function(x){nb.appendChild(document.getElementById(x))});document.body.classList.add('wk-bottomnav')}
   var W=window.__wk={ids:ids,thumbs:thumbs,NOTES:NOTES,onShow:[],fit:function(){fit()},refreshGaps:refreshGaps,
+    markLinks:function(){markLinks()},
     renderNotes:function(id){if(id===ids[cur])notes(id);refreshGaps();refreshQ();W.onNotes.forEach(function(f){try{f(id)}catch(e){}})},
     akey:akey,RESOLVED:RESOLVED,refreshQ:refreshQ,onNotes:[],onEdit:[],
     curId:function(){return ids[cur]},curTitle:function(){return slides[cur].dataset.title},curUc:function(){return slides[cur].dataset.uc}};
@@ -445,7 +532,7 @@ body.cm-pick #stage *,body.cm-pick #n-click li,body.cm-pick #n-say-text,body.cm-
   function draw(id,v){
     var sc=$('s-'+id), st=$('css-'+id); if(!sc)return;
     // parse into an inert template, clean the parsed tree once more (re-parsing can mutate markup), then insert
-    var t=document.createElement('template'); t.innerHTML=expand(v.html); cleanNode(t.content); sc.replaceChildren(t.content); if(st)st.textContent=scopeCss(v.css||'','s-'+id); W.fit(); W.refreshGaps();
+    var t=document.createElement('template'); t.innerHTML=expand(v.html); cleanNode(t.content); sc.replaceChildren(t.content); if(st)st.textContent=scopeCss(v.css||'','s-'+id); W.markLinks(); W.fit(); W.refreshGaps();
   }
   function applyScreen(id,v){
     if(!v||typeof v.html!=='string'||applied[id]===v)return;

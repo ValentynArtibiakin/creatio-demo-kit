@@ -7,6 +7,8 @@ This is the clickable walkthrough of {{DEMO}}: {{N_UC}} use cases, {{N_SCREENS}}
 ## Find your way
 - **Use-case buttons** at the top jump to the first screen of that story.
 - **Prev / Next**, the **strip of screens** under the screen, or the ← → keys.
+- Inside a screen, the element to click next is outlined in orange and named above the screen ("Next click: …"); it opens the next screen of the same use case. Links into other use cases do nothing: use the use-case buttons or **Next**. **Next click** switches the outline off.
+- **Full script** (top) shows the whole demo as text, use case by use case, made only from the step cards: read the full flow at once, **Copy text** or **Print** it.
 - Inside a screen, the elements the presenter clicks go to the next screen. Tick **Show clickable** to outline them, and **Build labels** to show the OOTB / Config / New / Custom / Demo mock labels. Both are off by default.
 - Above each screen: **Do** (what the presenter clicks or types) and **What happens**. **Attention** (amber) is a risk at that step, **Issue** (red) a gap or blocker, and **Say** (collapsed) the talk track.
 - **Gaps & blockers: N** walks through every screen with an open issue. The same issues are marked on the screens with a red BLOCKER or amber GAP badge.

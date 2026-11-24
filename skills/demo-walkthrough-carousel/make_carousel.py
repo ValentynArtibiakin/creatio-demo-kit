@@ -154,7 +154,7 @@ def main():
             problems.append('TopBar variant "%s" has no TopBar-%s.dc.html' % (name, name))
         return topbars.get(name, topbar)
 
-    slides, thumbs, css_all, problems = [], [], [], []
+    slides, thumbs, css_all, problems, links_of = [], [], [], [], {}
     notes = {}
     seed = {}  # editable source of every screen (body before expansion + its own css): the artifact db seed
     step_keys = ('who', 'do', 'happens', 'say', 'attention', 'issue')
@@ -220,6 +220,7 @@ def main():
         for target in re.findall(r'data-go="([^"]+)"', body):
             if target not in ids:
                 problems.append('%s: link to %s, which is not in carousel.json screens' % (sid, target))
+        links_of[sid] = set(re.findall(r'data-go="([^"]+)"', body))
         w = canvas.get(sid + '.dc.html', {}).get('w', 1440)
         kind = s.get('kind') or ('phone' if w <= 430 or sid.startswith('Mobile') else 'desk')
         slides.append('<section class="wk-slide" id="slide-%s" data-id="%s" data-kind="%s" data-uc="%s" data-title="%s" data-desc="%s" hidden><div class="wk-fit"><div class="wk-screen wk-%s" id="s-%s">%s</div></div></section>'
@@ -235,6 +236,24 @@ def main():
         qmark = '<span class="wk-tq">%d open question%s</span>' % (len(qs), 's' if len(qs) > 1 else '') if qs else ''
         thumbs.append('<button type="button" class="wk-thumb" data-go="%s"><span class="wk-tn">%02d</span><span class="wk-tu">%s</span><span class="wk-tt">%s</span>%s</button>'
                       % (sid, i + 1, H.escape(s.get('uc', '')), H.escape(s.get('short', sid)), qmark))
+    # one straight flow per use case: every screen but the last of its use case needs a click to the next screen,
+    # and links that leave the use case are switched off on the page (the first screen, the overview, may open any
+    # use case, and every screen may go back to it)
+    uc_of = {s['id']: s.get('uc', '') for s in cfg['screens']}
+    flow = []
+    for k, s in enumerate(cfg['screens']):
+        sid = s['id']
+        if k == 0:
+            continue
+        out_uc = sorted(t for t in links_of.get(sid, ()) if t in uc_of and uc_of[t] != uc_of[sid] and t != cfg['screens'][0]['id'])
+        if out_uc:
+            flow.append('%s: links to %s leave %s; they are inactive on the page (keep clicks inside the use case)' % (sid, ', '.join(out_uc), uc_of[sid]))
+        nxt = cfg['screens'][k + 1] if k + 1 < len(cfg['screens']) else None
+        if nxt and nxt.get('uc', '') == uc_of[sid] and nxt['id'] not in links_of.get(sid, ()):
+            flow.append('%s: no click leads to the next screen %s; add a link (a tab, a button, a row) so the flow can be clicked through' % (sid, nxt['id']))
+    if flow:
+        print('FLOW (straight flow per use case):\n  ' + '\n  '.join(flow))
+
     # use-case switcher: one button per use case (first screen), grouped by area
     ucnav, seen, groups = [], set(), {}
     titles = cfg.get('uc_titles', {})

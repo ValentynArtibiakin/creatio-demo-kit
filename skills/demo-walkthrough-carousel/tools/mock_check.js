@@ -14,6 +14,16 @@
   ok(!$('#t-gap').hidden && /\d/.test($('#t-gap').textContent), 'Gaps & blockers button missing');
   ok(scr().querySelector('a[data-go]') || !document.querySelectorAll('a[data-go]').length, 'links to other screens lost after the db redraw');
 
+  // 0. straight flow per use case and the full script
+  var bad = [].filter.call(scr().querySelectorAll('[data-go]'), function (a) { var j = W.ids.indexOf(a.dataset.go); return j > 0 && document.querySelectorAll('.wk-slide')[j].dataset.uc !== document.querySelector('#slide-' + id).dataset.uc })[0];
+  if (bad) { var h0 = location.hash; bad.click(); await wait(150); ok(location.hash === h0 && bad.classList.contains('wk-off'), 'a link to another use case still navigates: ' + bad.dataset.go) }
+  ok($('#cap-hint').textContent.length > 0, 'no next-click hint above the screen');
+  $('#t-script').click(); await wait(100);
+  var sb = $('#script-body').innerText;
+  ok(!$('#script').hidden && /Do: |Click: /.test(sb), 'Full script did not assemble the steps');
+  ok(!/open question/i.test(sb), 'Full script must contain only the step cards');
+  $('#script-x').click();
+
   // 1. a normal change is drawn and saved with a version copy
   async function ask(t) { $('#chat-fab').click(); $('#chat-ta').value = t; $('#chat-form').requestSubmit(); await wait(700) }
   var before = window.__w.length;
