@@ -33,7 +33,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--display)}
 .wk-slide[data-kind="phone"] .wk-fit{transform-origin:top center;padding:24px 0}
 .wk-screen.wk-desk{width:1440px}
 .wk-screen.wk-phone{width:390px;height:844px;margin:0 auto;border-radius:44px;border:12px solid #10151E;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden;box-sizing:content-box}
-body.hot .wk-screen a[data-go]{outline:2px solid var(--hot);outline-offset:2px;border-radius:4px;cursor:pointer}
+body.hot .wk-screen [data-go]:not(.wk-off){outline:2px solid var(--hot);outline-offset:2px;border-radius:4px;cursor:pointer}
 body.hidetags .wk-screen .tag{display:none!important}
 .wk-screen button{cursor:default}
 .wk-thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
@@ -82,6 +82,20 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
 .wk-thumb .wk-tt{font-size:13px;font-weight:600}
 .wk-thumb[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 @media (prefers-reduced-motion: no-preference){.wk-slide:not([hidden]) .wk-fit{animation:in .25s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+/* fewer controls: the view toggles live in one View menu */
+.wk-view{position:relative}
+.wk-view>summary{list-style:none;display:inline-flex;align-items:center}
+.wk-view>summary::-webkit-details-marker{display:none}
+.wk-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:8px;min-width:200px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+/* wide windows: the screen on the left, the steps in one column on the right, so nothing has to be scrolled to read them */
+@media (min-width:1180px){
+  .wk-wrap{max-width:1840px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);column-gap:16px;row-gap:14px;
+    grid-template-areas:"top top" "uc uc" "pend pend" "cap cap" "stage notes" "navbar notes" "thumbs thumbs"}
+  .wk-top{grid-area:top}.wk-ucnav{grid-area:uc}.wk-pend{grid-area:pend}.wk-cap{grid-area:cap}.wk-stage{grid-area:stage;align-self:start}
+  .wk-navbar{grid-area:navbar}.wk-thumbs{grid-area:thumbs}
+  .wk-notes{grid-area:notes;grid-template-columns:minmax(0,1fr);align-content:start;align-self:start;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
+  .wk-step-grid{grid-template-columns:minmax(0,1fr)}
+}
 /* one straight flow per use case: links that leave the use case are inactive, the next click is highlighted */
 .wk-screen [data-go].wk-off{cursor:default!important}
 body.hot .wk-screen [data-go].wk-off{outline:none}
@@ -108,15 +122,17 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
   <div class="wk-top">
     <div class="wk-brand"><span>{{BRAND_LINE}}</span><b>{{HEADLINE}}</b></div>
     <div class="wk-ctrls">
-      <label class="wk-toggle" for="t-guide"><input type="checkbox" id="t-guide" checked> Next click</label>
-      <label class="wk-toggle" for="t-hot"><input type="checkbox" id="t-hot"> Show clickable</label>
-      <label class="wk-toggle" for="t-tags"><input type="checkbox" id="t-tags"> Build labels</label>
-      <label class="wk-toggle" for="t-notes"><input type="checkbox" id="t-notes" checked> Presenter notes</label>
-      <label class="wk-toggle" for="t-q"><input type="checkbox" id="t-q" checked> Open questions</label>
       <button type="button" class="wk-qbtn" id="qbtn" hidden></button>
       <button type="button" class="wk-qbtn wk-gbtn" id="t-gap" hidden></button>
       <button type="button" class="wk-btn" id="t-script">Full script</button>
       <button type="button" class="wk-btn" id="t-edit" aria-pressed="false" hidden>Edit step text</button>
+      <details class="wk-view"><summary class="wk-btn">View ▾</summary><div class="wk-menu">
+        <label class="wk-toggle" for="t-guide"><input type="checkbox" id="t-guide" checked> Next click</label>
+        <label class="wk-toggle" for="t-hot"><input type="checkbox" id="t-hot"> Show clickable</label>
+        <label class="wk-toggle" for="t-tags"><input type="checkbox" id="t-tags"> Build labels</label>
+        <label class="wk-toggle" for="t-notes"><input type="checkbox" id="t-notes" checked> Presenter notes</label>
+        <label class="wk-toggle" for="t-q"><input type="checkbox" id="t-q" checked> Open questions</label>
+      </div></details>
       <button type="button" class="wk-btn" id="prev" aria-label="Previous screen">← Prev</button>
       <span class="wk-count" id="count">1 / {{COUNT}}</span>
       <button type="button" class="wk-btn wk-primary" id="next" aria-label="Next screen">Next →</button>
@@ -223,15 +239,16 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
     if(!noHash){try{history.replaceState(null,'','#'+s.dataset.id)}catch(e){}}
     markLinks(); fit();
   }
-  // One straight flow per use case. Inside a screen only links to screens of the same use case work (the first screen,
-  // the story overview, may open any use case, and every screen may go back to it); the link to the next screen of the flow is highlighted and named above.
+  // One corridor per use case: inside a screen only the click the step describes works, the one that opens the next
+  // screen of the same use case; it is outlined and named above the screen. Everything else on the screen is a picture.
+  // The first screen, the story overview, opens any use case. Prev / Next, the strip and the use-case buttons stay free.
   function linkText(a){var t=(a.textContent||'').replace(/\s+/g,' ').trim();if(!t)t=a.getAttribute('aria-label')||a.getAttribute('title')||'';return t.length>48?t.slice(0,46)+'…':t}
   function markLinks(){
     var s=slides[cur], uc=s.dataset.uc, hub=cur===0, nx=slides[cur+1], nextId=nx&&nx.dataset.uc===uc?ids[cur+1]:null, nexts=[];
     [].forEach.call(s.querySelectorAll('.wk-screen [data-go]'),function(a){
-      var j=ids.indexOf(a.dataset.go), off=j<0||(!hub&&j!==0&&slides[j].dataset.uc!==uc);
+      var j=ids.indexOf(a.dataset.go), off=j<0||(hub?j===0:a.dataset.go!==nextId);
       a.classList.toggle('wk-off',off); a.classList.toggle('wk-next',!off&&a.dataset.go===nextId);
-      if(off){a.setAttribute('aria-disabled','true');a.title='Outside this use case: use the use-case buttons or Next'}else{a.removeAttribute('aria-disabled');if(a.title==='Outside this use case: use the use-case buttons or Next')a.removeAttribute('title')}
+      if(off){a.setAttribute('aria-disabled','true');a.setAttribute('tabindex','-1')}else{a.removeAttribute('aria-disabled');a.removeAttribute('tabindex')}
       if(!off&&a.dataset.go===nextId)nexts.push(a);
     });
     var h=document.getElementById('cap-hint'), t;

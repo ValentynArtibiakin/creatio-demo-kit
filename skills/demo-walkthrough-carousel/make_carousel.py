@@ -154,7 +154,7 @@ def main():
             problems.append('TopBar variant "%s" has no TopBar-%s.dc.html' % (name, name))
         return topbars.get(name, topbar)
 
-    slides, thumbs, css_all, problems, links_of = [], [], [], [], {}
+    slides, thumbs, css_all, problems, links_of, link_text = [], [], [], [], {}, {}
     notes = {}
     seed = {}  # editable source of every screen (body before expansion + its own css): the artifact db seed
     step_keys = ('who', 'do', 'happens', 'say', 'attention', 'issue')
@@ -221,6 +221,11 @@ def main():
             if target not in ids:
                 problems.append('%s: link to %s, which is not in carousel.json screens' % (sid, target))
         links_of[sid] = set(re.findall(r'data-go="([^"]+)"', body))
+        link_text[sid] = {}
+        for lm in re.finditer(r'<(\w+)\b[^>]*\bdata-go="([^"]+)"[^>]*>(.*?)</\1>', body, re.S):
+            t = re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', lm.group(3)))).strip()
+            if t:
+                link_text[sid].setdefault(lm.group(2), []).append(t)
         w = canvas.get(sid + '.dc.html', {}).get('w', 1440)
         kind = s.get('kind') or ('phone' if w <= 430 or sid.startswith('Mobile') else 'desk')
         slides.append('<section class="wk-slide" id="slide-%s" data-id="%s" data-kind="%s" data-uc="%s" data-title="%s" data-desc="%s" hidden><div class="wk-fit"><div class="wk-screen wk-%s" id="s-%s">%s</div></div></section>'
@@ -236,23 +241,27 @@ def main():
         qmark = '<span class="wk-tq">%d open question%s</span>' % (len(qs), 's' if len(qs) > 1 else '') if qs else ''
         thumbs.append('<button type="button" class="wk-thumb" data-go="%s"><span class="wk-tn">%02d</span><span class="wk-tu">%s</span><span class="wk-tt">%s</span>%s</button>'
                       % (sid, i + 1, H.escape(s.get('uc', '')), H.escape(s.get('short', sid)), qmark))
-    # one straight flow per use case: every screen but the last of its use case needs a click to the next screen,
-    # and links that leave the use case are switched off on the page (the first screen, the overview, may open any
-    # use case, and every screen may go back to it)
+    # one corridor per use case: on the page only the click that opens the next screen of the same use case works
+    # (the first screen, the overview, opens any use case). So every screen but the last of its use case needs that
+    # click, and the step must name it in its Do, with the words the screen shows, so text and screen agree.
     uc_of = {s['id']: s.get('uc', '') for s in cfg['screens']}
     flow = []
+    def norm(x):
+        return re.sub(r'[^0-9a-zа-яіїєґ]+', ' ', (x or '').lower()).strip()
     for k, s in enumerate(cfg['screens']):
         sid = s['id']
-        if k == 0:
-            continue
-        out_uc = sorted(t for t in links_of.get(sid, ()) if t in uc_of and uc_of[t] != uc_of[sid] and t != cfg['screens'][0]['id'])
-        if out_uc:
-            flow.append('%s: links to %s leave %s; they are inactive on the page (keep clicks inside the use case)' % (sid, ', '.join(out_uc), uc_of[sid]))
         nxt = cfg['screens'][k + 1] if k + 1 < len(cfg['screens']) else None
-        if nxt and nxt.get('uc', '') == uc_of[sid] and nxt['id'] not in links_of.get(sid, ()):
-            flow.append('%s: no click leads to the next screen %s; add a link (a tab, a button, a row) so the flow can be clicked through' % (sid, nxt['id']))
+        if k == 0 or not nxt or nxt.get('uc', '') != uc_of[sid]:
+            continue
+        if nxt['id'] not in links_of.get(sid, ()):
+            flow.append('%s: no click opens the next screen %s; add it (a tab, a button, a row) so the use case can be clicked through' % (sid, nxt['id']))
+            continue
+        texts = link_text.get(sid, {}).get(nxt['id'], [])
+        steps_do = ' '.join(norm(st.get('do', '')) for st in (s.get('steps') or []) + extra_steps.get(sid, [])) + ' ' + norm(' '.join(s.get('click') or []) if isinstance(s.get('click'), list) else s.get('click', ''))
+        if texts and not any(norm(t) and norm(t) in steps_do for t in texts):
+            flow.append('%s: the click to %s is "%s" on the screen, but no step Do names it; write it in the Do of the step' % (sid, nxt['id'], texts[0][:60]))
     if flow:
-        print('FLOW (straight flow per use case):\n  ' + '\n  '.join(flow))
+        print('FLOW (one corridor per use case):\n  ' + '\n  '.join(flow))
 
     # use-case switcher: one button per use case (first screen), grouped by area
     ucnav, seen, groups = [], set(), {}

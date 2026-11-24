@@ -22,11 +22,13 @@ The screen generator, the edit layer, the gap badges, the workplace menus and th
 ## 1. Read the script and plan the screens
 - Read the whole script. For a .docx, extract the text of word/document.xml with python zipfile. Read the mockups and page layouts too, if it has them.
 - Make the **screen list**: one screen per distinct Creatio page the presenter shows, in story order. A list and its record page are two screens. A phone step is its own screen (390×844). The first screen is `Main`: the story, a tile per use case linking to its first screen, the label legend, and "Agreed / open questions" when there is a call to agree on.
-- **One straight flow per use case.** The viewer must always see what to click next, and clicks never leave the use case:
-  - each screen except the last of its use case has **one** click that opens the next screen: a row, a button, a tab, a menu item. The last step's `do` names exactly that element ("Click the **Products** tab", "Open **CS-1042**");
+- **One corridor per use case.** The viewer must always see what to click next, and nothing else on the screen reacts:
+  - each screen except the last of its use case has **one** click that opens the next screen: a row, a button, a tab, a menu item. On the page **only that click works**; every other link, menu item or button on the screen is a picture. The first screen (the overview) opens any use case;
+  - a step's `do` names that element **with the words the screen shows** ("Click the **Products** tab", "Open **CS-1042**"), so the text and the screen agree;
+  - draw only the buttons and actions that step needs; no extra action buttons that do nothing;
   - a record shown on several tabs or in several states is **several screens of the same use case** (e.g. `OppGeneral` → `OppProducts` → `OppApproval`), linked through the tab or the button the presenter really clicks. The steps of each screen say what to show on that tab **at this point of the story**, not a tour of every field;
-  - links to screens of other use cases (another section in the left menu, a cross link) are switched off on the page; the only way out is back to `Main` and the Next / use-case buttons. Do not draw a flow that needs them;
-  - `make_carousel.py` prints a **FLOW** list: a missing click to the next screen, or a link out of the use case. Fix the boards until it is empty.
+  - Prev / Next, the strip of screens and the use-case buttons stay free for jumping around;
+  - `make_carousel.py` prints a **FLOW** list: a screen with no click to the next screen, or a next click whose words no step's `do` names. Fix the boards or the steps until it is empty.
 - For each screen write down: `id` (CamelCase, no spaces), use case (`UC1`…), a short thumb name, a caption title and one line of description, the **workplace** whose menu it shows (Sales, Service, Portal…), and which elements need which label:
   - **OOTB**: standard Creatio, used as is;
   - **Config**: no-code fields, tabs, lists, captions, page rules;

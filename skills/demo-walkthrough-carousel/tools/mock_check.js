@@ -18,6 +18,7 @@
   var bad = [].filter.call(scr().querySelectorAll('[data-go]'), function (a) { var j = W.ids.indexOf(a.dataset.go); return j > 0 && document.querySelectorAll('.wk-slide')[j].dataset.uc !== document.querySelector('#slide-' + id).dataset.uc })[0];
   if (bad) { var h0 = location.hash; bad.click(); await wait(150); ok(location.hash === h0 && bad.classList.contains('wk-off'), 'a link to another use case still navigates: ' + bad.dataset.go) }
   ok($('#cap-hint').textContent.length > 0, 'no next-click hint above the screen');
+  if (W.ids.indexOf(id) > 0) ok([].every.call(scr().querySelectorAll('[data-go]'), function (a) { return a.classList.contains('wk-next') !== a.classList.contains('wk-off') }), 'corridor: on a screen only the next click may be active, every other link must be off');
   $('#t-script').click(); await wait(100);
   var sb = $('#script-body').innerText;
   ok(!$('#script').hidden && /Do: |Click: /.test(sb), 'Full script did not assemble the steps');
