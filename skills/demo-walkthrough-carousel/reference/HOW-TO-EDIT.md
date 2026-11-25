@@ -11,6 +11,7 @@ This is the clickable walkthrough of {{DEMO}}: {{N_UC}} use cases, {{N_SCREENS}}
 - On a wide window the steps are in a column to the right of the screen. **View** holds the display switches: Next click (the orange outline), Show clickable, Build labels, Presenter notes, Open questions.
 - **Full script** (top) shows the whole demo as text, use case by use case, made only from the step cards: read the full flow at once, **Copy text** or **Print** it.
 - In **View**, **Build labels** shows the OOTB / Config / New / Custom / Demo mock labels (off by default).
+- The blue numbered badges on the screen show where each step happens: badge 2 sits next to the element of step 2. Hover a step to light its badge and element. **View → Step numbers** hides them.
 - With each screen: **Do** (what the presenter clicks or types) and **What happens**. **Attention** (amber) is a risk at that step, **Issue** (red) a gap or blocker, and **Say** (collapsed) the talk track.
 - **Gaps & blockers: N** walks through every screen with an open issue. The same issues are marked on the screens with a red BLOCKER or amber GAP badge.
 
@@ -31,7 +32,7 @@ If Claude is not available in your account, the answer is still saved and the ow
 With view or comment access, Claude's change stays on your screen only and the page says so; send it to the team with **💬 Comment** instead.
 
 ## Edit the step text by hand
-**Edit step text** (top right, edit access): each step has Who, Do, What happens, Say, Attention and Issue. Add or remove steps, then **Save for everyone**; **Done editing** goes back. Clearing the Issue of a step takes it off the Gaps & blockers counter.
+**Edit step text** (top right, edit access): each step has Who, Do, What happens, Say, Attention, Issue and **Number on the screen at** (the words of the element the step's badge points at). Add or remove steps, then **Save for everyone**; **Done editing** goes back. Clearing the Issue of a step takes it off the Gaps & blockers counter.
 
 ## Comment
 **💬 Comment**, then click a field, a table row, a KPI or a step block, and write what is wrong, missing, or how you would show it.

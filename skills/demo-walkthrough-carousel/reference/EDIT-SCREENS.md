@@ -6,7 +6,7 @@ For a carousel published with the edit layer (`reference/capabilities.json`). Th
 | Collection | Document id | Body |
 |---|---|---|
 | `screens` | screen id, e.g. `CaseRec` | `{html, css}`: the board source (before the top bar and menu are filled in) and its stylesheet |
-| `steps` | screen id | `{cards: [{who, do, happens, say, attention, issue}]}`: the text above the screen |
+| `steps` | screen id | `{cards: [{who, do, happens, say, attention, issue, mark}]}`; `mark` = the words of the screen element the step's number badge points at: the text above the screen |
 | `screen_versions` | `<screenId>--<YYYYMMDDTHHMMSSmmmZ>` | `{screen, savedAt, html, css, steps, by}`: a copy before each change (Undo, Versions) |
 | `screens_original` | screen id | the first version of every screen; owner only |
 | `answers` | `<item key>--<UTC time>` | `{key, screen, kind: question\|issue\|blk\|gap, item, step, answer, by, at, status: pending\|open\|resolved, summary, reason}`: an answer given on the page |

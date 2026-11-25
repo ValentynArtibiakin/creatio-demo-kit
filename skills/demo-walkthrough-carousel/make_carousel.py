@@ -8,7 +8,7 @@ carousel.json : title, brand_line, headline, app_name, nav[] {label, target, ico
                 screens[] {id, uc, area?, short, title?, desc?, kind?, steps?: [step], questions?: [open questions for the SC]},
                 cards? [files of steps with a "screen" key, relative to carousel.json], uc_titles? {UC1: "…"},
                 step_blocks? (which step blocks to show, default all), layout? ("bottom-nav" puts Prev / Next under the screen).
-                A step is {who?, do, happens?, say?, attention?, issue?}. The older click [..] / say "…" per screen still works.
+                A step is {who?, do, happens?, say?, attention?, issue?, mark?} (mark = the words of the screen element the step is about; its number is drawn there). The older click [..] / say "…" per screen still works.
                 navsets? {Workplace: {title, items[{label, target, icon?, color?}]}}: boards then use
                 <dc-import name="AppNav" active="Workplace:Item"> ("…|c" = collapsed icon rail, as when the AI panel is open).
                 Top-bar variants: TopBar-<v>.dc.html, picked by <dc-import name="TopBar" variant="<v>">.
@@ -154,10 +154,10 @@ def main():
             problems.append('TopBar variant "%s" has no TopBar-%s.dc.html' % (name, name))
         return topbars.get(name, topbar)
 
-    slides, thumbs, css_all, problems, links_of, link_text = [], [], [], [], {}, {}
+    slides, thumbs, css_all, problems, links_of, link_text, screen_text = [], [], [], [], {}, {}, {}
     notes = {}
     seed = {}  # editable source of every screen (body before expansion + its own css): the artifact db seed
-    step_keys = ('who', 'do', 'happens', 'say', 'attention', 'issue')
+    step_keys = ('who', 'do', 'happens', 'say', 'attention', 'issue', 'mark')
 
     def clean_step(st, where):
         if isinstance(st, str):
@@ -226,6 +226,7 @@ def main():
             t = re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', lm.group(3)))).strip()
             if t:
                 link_text[sid].setdefault(lm.group(2), []).append(t)
+        screen_text[sid] = re.sub(r'\s+', ' ', H.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'<(style|svg)\b.*?</\1>', ' ', body, flags=re.S)))).lower()
         w = canvas.get(sid + '.dc.html', {}).get('w', 1440)
         kind = s.get('kind') or ('phone' if w <= 430 or sid.startswith('Mobile') else 'desk')
         slides.append('<section class="wk-slide" id="slide-%s" data-id="%s" data-kind="%s" data-uc="%s" data-title="%s" data-desc="%s" hidden><div class="wk-fit"><div class="wk-screen wk-%s" id="s-%s">%s</div></div></section>'
@@ -260,6 +261,12 @@ def main():
         steps_do = ' '.join(norm(st.get('do', '')) for st in (s.get('steps') or []) + extra_steps.get(sid, [])) + ' ' + norm(' '.join(s.get('click') or []) if isinstance(s.get('click'), list) else s.get('click', ''))
         if texts and not any(norm(t) and norm(t) in steps_do for t in texts):
             flow.append('%s: the click to %s is "%s" on the screen, but no step Do names it; write it in the Do of the step' % (sid, nxt['id'], texts[0][:60]))
+    # step numbers on the screen: a step's "mark" must be words the screen really shows, or its badge has nowhere to go
+    for s in cfg['screens']:
+        for n_st, st in enumerate((s.get('steps') or []) + extra_steps.get(s['id'], []), 1):
+            mk = st.get('mark') if isinstance(st, dict) else None
+            if mk and re.sub(r'\s+', ' ', mk.strip().lower()) not in screen_text.get(s['id'], ''):
+                flow.append('%s step %d: mark "%s" is not on the screen; use the words the screen shows' % (s['id'], n_st, mk[:60]))
     if flow:
         print('FLOW (one corridor per use case):\n  ' + '\n  '.join(flow))
 

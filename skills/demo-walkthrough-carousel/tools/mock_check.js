@@ -19,6 +19,9 @@
   if (bad) { var h0 = location.hash; bad.click(); await wait(150); ok(location.hash === h0 && bad.classList.contains('wk-off'), 'a link to another use case still navigates: ' + bad.dataset.go) }
   ok($('#cap-hint').textContent.length > 0, 'no next-click hint above the screen');
   if (W.ids.indexOf(id) > 0) ok([].every.call(scr().querySelectorAll('[data-go]'), function (a) { return a.classList.contains('wk-next') !== a.classList.contains('wk-off') }), 'corridor: on a screen only the next click may be active, every other link must be off');
+  var nSteps = ((W.NOTES[id] || {}).steps || []).length;
+  ok([].every.call(scr().querySelectorAll('.wk-mk'), function (m) { var n = +m.textContent; return n >= 1 && n <= nSteps }), 'a step-number badge does not match a step');
+
   $('#t-script').click(); await wait(100);
   var sb = $('#script-body').innerText;
   ok(!$('#script').hidden && /Do: |Click: /.test(sb), 'Full script did not assemble the steps');
@@ -33,6 +36,7 @@
   var w = window.__w.slice(before).join(' | ');
   ok(/set screen_versions\//.test(w) && /set screens\//.test(w), 'save did not write screen_versions + screens: ' + w);
   ok($('#pend').hidden, 'pending bar still shown after a good save');
+  ok(!/wk-mk|wk-next|wk-off/.test((window.__store['screens/' + id] || {}).html || ''), 'page-only markup (badges, corridor classes) leaked into the saved screen');
 
   // 2. undo brings the previous version back
   [].slice.call(document.querySelectorAll('#chat-acts button')).filter(function (b) { return /Undo/.test(b.textContent) })[0].click();

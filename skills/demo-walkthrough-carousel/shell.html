@@ -82,6 +82,13 @@ body.noq .wk-note.wk-q,body.noq .wk-thumb .wk-tq,body.noq #qbtn{display:none}
 .wk-thumb .wk-tt{font-size:13px;font-weight:600}
 .wk-thumb[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 @media (prefers-reduced-motion: no-preference){.wk-slide:not([hidden]) .wk-fit{animation:in .25s ease-out}@keyframes in{from{opacity:.4}to{opacity:1}}}
+/* step numbers on the screen, matching the numbers of the steps */
+.wk-screen{position:relative}
+.wk-mk{position:absolute;z-index:30;display:none;width:26px;height:26px;border-radius:13px;background:var(--accent);color:#fff;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);font:700 13px/22px var(--display);text-align:center;pointer-events:none;box-sizing:border-box}
+body.marks .wk-mk{display:block}
+.wk-mk.wk-mk-lit{background:var(--hot);transform:scale(1.25)}
+body.marks .wk-mk-el.wk-mk-lit{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.wk-step{cursor:default}
 /* fewer controls: the view toggles live in one View menu */
 .wk-view{position:relative}
 .wk-view>summary{list-style:none;display:inline-flex;align-items:center}
@@ -128,6 +135,7 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
       <button type="button" class="wk-btn" id="t-edit" aria-pressed="false" hidden>Edit step text</button>
       <details class="wk-view"><summary class="wk-btn">View ▾</summary><div class="wk-menu">
         <label class="wk-toggle" for="t-guide"><input type="checkbox" id="t-guide" checked> Next click</label>
+        <label class="wk-toggle" for="t-marks"><input type="checkbox" id="t-marks" checked> Step numbers</label>
         <label class="wk-toggle" for="t-hot"><input type="checkbox" id="t-hot"> Show clickable</label>
         <label class="wk-toggle" for="t-tags"><input type="checkbox" id="t-tags"> Build labels</label>
         <label class="wk-toggle" for="t-notes"><input type="checkbox" id="t-notes" checked> Presenter notes</label>
@@ -257,8 +265,46 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
     else if(nextId)t='Next: Next → ('+nx.dataset.title+')';
     else if(nx)t='End of '+uc+'. Next → starts '+nx.dataset.uc;
     else t='End of the demo';
-    h.textContent=t; h.classList.toggle('wk-nexthint',!hub);
+    h.textContent=t; h.classList.toggle('wk-nexthint',!hub); drawMarks();
   }
+  // Step numbers on the screen: each step points at the element it is about with a numbered badge, the same number as
+  // the step. The element is the step's "mark" (the words the screen shows); a step without a mark that names the next
+  // click gets that one. Hovering a step lights its badge and element.
+  function nrm(t){return String(t||'').toLowerCase().replace(/[\s ]+/g,' ').replace(/[“”"«»▾›→]/g,'').trim()}
+  function findOnScreen(sc,text){
+    var t=nrm(text); if(!t)return null; var best=null, bestLen=1e9, part=null, partLen=1e9;
+    [].forEach.call(sc.querySelectorAll('*'),function(e){
+      if(e.closest('.wk-mk,.tag,.k-flag,svg,style,script'))return;
+      var x=nrm(e.textContent); if(!x||x.length>240)return;
+      var r=e.getBoundingClientRect(); if(!r.width||!r.height)return;
+      if(x===t&&x.length<=bestLen){best=e;bestLen=x.length}
+      else if(x.indexOf(t)>=0&&x.length<partLen){part=e;partLen=x.length}
+    });
+    return best||part;
+  }
+  function drawMarks(){
+    var s=slides[cur], sc=s.querySelector('.wk-screen'); if(!sc)return;
+    [].forEach.call(sc.querySelectorAll('.wk-mk'),function(m){m.remove()});
+    [].forEach.call(sc.querySelectorAll('.wk-mk-el'),function(m){m.classList.remove('wk-mk-el','wk-mk-lit')});
+    var list=((NOTES[s.dataset.id]||{}).steps)||[], nxt=sc.querySelector('[data-go].wk-next'), nxtT=nxt?nrm(linkText(nxt)):'', n=0;
+    var sr=sc.getBoundingClientRect(), k=sr.width/(sc.offsetWidth||1)||1;
+    list.forEach(function(st,i){
+      var target=st.mark?findOnScreen(sc,st.mark):(nxt&&nxtT&&nrm(st['do']).indexOf(nxtT)>=0?nxt:null);
+      if(!target)return; var r=target.getBoundingClientRect();
+      var b=el('span','wk-mk',String(i+1)); b.dataset.step=i+1; b.setAttribute('aria-hidden','true');
+      var lx=(r.left-sr.left)/k, ty=(r.top-sr.top)/k, h=r.height/k; b.style.left=(lx>=32?lx-30:lx+2)+'px'; b.style.top=Math.max(0,ty+h/2-13)+'px';
+      target.classList.add('wk-mk-el'); target.dataset.mk=i+1; sc.appendChild(b); n++;
+    });
+    var ol=document.getElementById('n-steps-list'); if(n&&list.length<2)ol.classList.remove('wk-single');
+  }
+  function lightMark(stepNo){
+    var sc=slides[cur].querySelector('.wk-screen'); if(!sc)return;
+    [].forEach.call(sc.querySelectorAll('.wk-mk'),function(m){m.classList.toggle('wk-mk-lit',m.dataset.step===String(stepNo))});
+    [].forEach.call(sc.querySelectorAll('.wk-mk-el'),function(m){m.classList.toggle('wk-mk-lit',m.dataset.mk===String(stepNo))});
+  }
+  document.getElementById('n-steps-list').addEventListener('mouseover',function(e){var li=e.target.closest('.wk-step');lightMark(li?li.dataset.step:null)});
+  document.getElementById('n-steps-list').addEventListener('mouseleave',function(){lightMark(null)});
+  document.getElementById('n-steps-list').addEventListener('focusin',function(e){var li=e.target.closest('.wk-step');lightMark(li?li.dataset.step:null)});
   document.addEventListener('click',function(e){
     var a=e.target.closest('[data-go]'); if(!a)return;
     if(a.classList.contains('wk-off')){e.preventDefault();return}
@@ -271,9 +317,9 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
     if(e.target.closest&&e.target.closest('input,textarea'))return;
     if(e.key==='ArrowRight'){show(cur+1)} else if(e.key==='ArrowLeft'){show(cur-1)}
   });
-  var hot=document.getElementById('t-hot'), tags=document.getElementById('t-tags'), tn=document.getElementById('t-notes'), tq=document.getElementById('t-q'), tgd=document.getElementById('t-guide');
-  function flags(){document.body.classList.toggle('hot',hot.checked);document.body.classList.toggle('guide',tgd.checked);document.body.classList.toggle('hidetags',!tags.checked);document.body.classList.toggle('nonotes',!tn.checked);document.body.classList.toggle('noq',!tq.checked);fit()}
-  hot.onchange=flags; tags.onchange=flags; tn.onchange=flags; tq.onchange=flags; tgd.onchange=flags;
+  var hot=document.getElementById('t-hot'), tags=document.getElementById('t-tags'), tn=document.getElementById('t-notes'), tq=document.getElementById('t-q'), tgd=document.getElementById('t-guide'), tmk=document.getElementById('t-marks');
+  function flags(){document.body.classList.toggle('hot',hot.checked);document.body.classList.toggle('guide',tgd.checked);document.body.classList.toggle('marks',tmk.checked);document.body.classList.toggle('hidetags',!tags.checked);document.body.classList.toggle('nonotes',!tn.checked);document.body.classList.toggle('noq',!tq.checked);fit()}
+  hot.onchange=flags; tags.onchange=flags; tn.onchange=flags; tq.onchange=flags; tgd.onchange=flags; tmk.onchange=flags;
 
   // Full script: the whole flow as text, assembled ONLY from what the step cards say (and the screen captions),
   // in demo order, grouped by use case. Reads the live cards, so edits made on the page are included.
@@ -318,7 +364,7 @@ body.guide .wk-screen [data-go].wk-next{outline:3px solid var(--hot);outline-off
   if(CFG.layout==='bottom-nav'){var nb=document.getElementById('navbar');['prev','count','next'].forEach(function(x){nb.appendChild(document.getElementById(x))});document.body.classList.add('wk-bottomnav')}
   var W=window.__wk={ids:ids,thumbs:thumbs,NOTES:NOTES,onShow:[],fit:function(){fit()},refreshGaps:refreshGaps,
     markLinks:function(){markLinks()},
-    renderNotes:function(id){if(id===ids[cur])notes(id);refreshGaps();refreshQ();W.onNotes.forEach(function(f){try{f(id)}catch(e){}})},
+    renderNotes:function(id){if(id===ids[cur]){notes(id);drawMarks()}refreshGaps();refreshQ();W.onNotes.forEach(function(f){try{f(id)}catch(e){}})},
     akey:akey,RESOLVED:RESOLVED,refreshQ:refreshQ,onNotes:[],onEdit:[],
     curId:function(){return ids[cur]},curTitle:function(){return slides[cur].dataset.title},curUc:function(){return slides[cur].dataset.uc}};
   var h=(location.hash||'').slice(1), start=Math.max(0,ids.indexOf(h));
@@ -580,12 +626,12 @@ body.cm-pick #stage *,body.cm-pick #n-click li,body.cm-pick #n-say-text,body.cm-
     '{"summary":"one sentence on what you changed","edits":[{"field":"html","find":"exact text copied from the current source, unique","replace":"new text"}]}',
     'For a big layout change: {"summary":"...","html":"the whole new html","css":"the whole new css"}.',
     'If the request is unclear or impossible: {"summary":"why, and what to ask instead","edits":[]}',
-    'The text above the screen is a list of steps {who, do, happens, say, attention, issue}. When your change makes it wrong, or the request is about it,',
+    'The text next to the screen is a list of steps {who, do, happens, say, attention, issue, mark}; mark is the words of the screen element the step is about (its numbered badge sits there). When your change makes it wrong, or the request is about it,',
     'add "steps": the WHOLE updated list in order. Leave "steps" out when the text stays right.'].join('\n');
   function applyProposal(base,ans){
     if(!ans||typeof ans!=='object')throw new Error('Claude did not return a change.');
     var html=base.html, css=base.css||'', steps=base.steps||[];
-    if(Array.isArray(ans.steps)&&ans.steps.length){steps=ans.steps.map(function(n,i){var o=Object.assign({},steps[i]||{});['who','do','happens','say','attention','issue'].forEach(function(k){if(n&&n[k]!=null)o[k]=String(n[k])});return o})}
+    if(Array.isArray(ans.steps)&&ans.steps.length){steps=ans.steps.map(function(n,i){var o=Object.assign({},steps[i]||{});['who','do','happens','say','attention','issue','mark'].forEach(function(k){if(n&&n[k]!=null)o[k]=String(n[k])});return o})}
     if(typeof ans.html==='string'){html=ans.html;if(typeof ans.css==='string')css=ans.css}
     (Array.isArray(ans.edits)?ans.edits:[]).forEach(function(e){
       var f=e&&e.field==='css'?'css':'html', src=f==='css'?css:html, find=String((e&&e.find)||'');
@@ -723,7 +769,7 @@ body.cm-pick #stage *,body.cm-pick #n-click li,body.cm-pick #n-say-text,body.cm-
   function renderEditor(id){
     var box=$('editor'); box.textContent=''; box.hidden=false;
     var cs=JSON.parse(JSON.stringify(stepsOf(id)));
-    var fields=[['who','Who'],['do','Do'],['happens','What happens'],['say','Say'],['attention','Attention'],['issue','Issue (gap or blocker)']];
+    var fields=[['who','Who'],['do','Do'],['happens','What happens'],['say','Say'],['attention','Attention'],['issue','Issue (gap or blocker)'],['mark','Number on the screen at (the words the screen shows)']];
     function drawForm(){
       box.textContent='';
       cs.forEach(function(c,i){

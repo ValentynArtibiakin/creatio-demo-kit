@@ -28,7 +28,7 @@ The screen generator, the edit layer, the gap badges, the workplace menus and th
   - draw only the buttons and actions that step needs; no extra action buttons that do nothing;
   - a record shown on several tabs or in several states is **several screens of the same use case** (e.g. `OppGeneral` → `OppProducts` → `OppApproval`), linked through the tab or the button the presenter really clicks. The steps of each screen say what to show on that tab **at this point of the story**, not a tour of every field;
   - Prev / Next, the strip of screens and the use-case buttons stay free for jumping around;
-  - `make_carousel.py` prints a **FLOW** list: a screen with no click to the next screen, or a next click whose words no step's `do` names. Fix the boards or the steps until it is empty.
+  - `make_carousel.py` prints a **FLOW** list: a screen with no click to the next screen, a next click whose words no step's `do` names, or a `mark` the screen does not show. Fix the boards or the steps until it is empty.
 - For each screen write down: `id` (CamelCase, no spaces), use case (`UC1`…), a short thumb name, a caption title and one line of description, the **workplace** whose menu it shows (Sales, Service, Portal…), and which elements need which label:
   - **OOTB**: standard Creatio, used as is;
   - **Config**: no-code fields, tabs, lists, captions, page rules;
@@ -42,7 +42,8 @@ The screen generator, the edit layer, the gap badges, the workplace menus and th
   - `happens`: what the audience sees as a result;
   - `say` (optional): one or two sentences of talk track. Use the script's own talk track when it has one, and never explain the build;
   - `attention` (optional): a real caveat for the presenter, e.g. a background job that takes 10 s, or a step that must be done in a set order;
-  - `issue` (optional): a gap or blocker in this step, still open on the build side. Mark the same issue on the screen with a GAP / BLOCKER badge (step 2).
+  - `issue` (optional): a gap or blocker in this step, still open on the build side. Mark the same issue on the screen with a GAP / BLOCKER badge (step 2);
+  - `mark` (optional): the words of the screen element this step is about, exactly as the screen shows them ("Escalate", "HR-0007", "Products"). The page puts the step's number in a badge next to that element, so steps 1, 2, 3 point at their places on the screen. A step whose `do` names the next click gets its badge on that click without a `mark`. Give a `mark` to every step that is about one element.
 - For a long script, put the steps in separate card files per section instead of carousel.json (`cards`, see step 4). Each step then carries `"screen": "<id>"`.
 - Collect **open questions for the SC** per screen: everything the script leaves open or contradictory, everything a mockup cannot settle, every "to confirm" in the script. One question per line, answerable by the SC, with no build jargon. A screen without doubts has no questions.
 - Show the user the screen list (a short table: screen, UC, what it shows, number of open questions, gaps) and wait for an OK before drawing. This is the cheap moment to cut or merge screens.
@@ -84,7 +85,7 @@ When the user wants to draw and adjust the screens visually: `Artifact` with `ac
 Write `WORK\carousel.json` as JSON:
 - `title`: the Artifact name, e.g. "<Client> Demo Walkthrough";
 - `brand_line` and `headline`: the two lines at the top;
-- `screens[]`: `id`, `uc`, `short`, and optionally `area`, `title`, `desc`, `kind` (`phone` / `desk`), `steps` (list of `{who, do, happens, say, attention, issue}`), `questions` (open questions for the SC). The older `click` (list) and `say` (text) per screen still work;
+- `screens[]`: `id`, `uc`, `short`, and optionally `area`, `title`, `desc`, `kind` (`phone` / `desk`), `steps` (list of `{who, do, happens, say, attention, issue, mark}`), `questions` (open questions for the SC). The older `click` (list) and `say` (text) per screen still work;
 - `cards` (optional): card files, relative to carousel.json, each a JSON list of steps with `"screen": "<id>"`;
 - `uc_titles` (optional): `{"UC1": "The robot", …}`, the short names on the use-case buttons;
 - `step_blocks` (optional): which step blocks to show, e.g. `["who","do","happens"]`. The default is all six;
